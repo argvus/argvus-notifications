@@ -25,6 +25,7 @@ mkdir -p "${state%/*}"
 printf 'true\n' >"$state"
 before="$(sha256sum "$config")"
 
+ARGVUS_NOTIFICATIONS_HELPER="$root/src/usr/share/argvus/notifications/sh/theme.sh" \
 PATH="$bin:$PATH" DND_TEST_STATE="$tmp/paused" XDG_STATE_HOME="$tmp/state" HOME="$tmp" \
   bash "$root/src/usr/bin/argvus-notifications" dnd restore
 
