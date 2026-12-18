@@ -74,7 +74,7 @@ argvus_notifications_apply_theme() {
   local dunstrc="${2:-${ARGVUS_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}/argvus/data/dunst/dunstrc}"
   local system_config="${ARGVUS_SYSTEM_CONFIG:-/usr/share/argvus}"
   local theme_file
-  local highlight frame low_bg low_fg normal_bg normal_fg critical_bg critical_fg app_bg app_fg
+  local highlight frame critical_frame alpha low_bg low_fg normal_bg normal_fg critical_bg critical_fg app_bg app_fg
 
   # The theme build has the notification colours of the theme and its accent.
   theme_file="$(argvus_notifications_build_theme_file "$theme")" || return 1
@@ -90,6 +90,8 @@ argvus_notifications_apply_theme() {
   # An empty or missing key falls back, as the per-key lookup did.
   highlight="${theme_values[highlight]:-#3590bd}"
   frame="${theme_values[frame_color]:-$highlight}"
+  # A build made before this key existed keeps one border color.
+  critical_frame="${theme_values[critical_frame_color]:-$frame}"
   low_bg="${theme_values[low_background]:-#101010}"
   low_fg="${theme_values[low_foreground]:-#aaaaaa}"
   normal_bg="${theme_values[normal_background]:-$low_bg}"
@@ -98,6 +100,12 @@ argvus_notifications_apply_theme() {
   critical_fg="${theme_values[critical_foreground]:-$normal_fg}"
   app_bg="${theme_values[app_background]:-$normal_bg}"
   app_fg="${theme_values[app_foreground]:-$normal_fg}"
+
+  alpha="$(argvus_notifications_background_alpha "$dunstrc")"
+  low_bg="$(argvus_notifications_translucent "$low_bg" "$alpha")"
+  normal_bg="$(argvus_notifications_translucent "$normal_bg" "$alpha")"
+  critical_bg="$(argvus_notifications_translucent "$critical_bg" "$alpha")"
+  app_bg="$(argvus_notifications_translucent "$app_bg" "$alpha")"
 
   local tab=$'\t'
   local assignments="global${tab}highlight${tab}${highlight}
@@ -110,7 +118,7 @@ urgency_normal${tab}foreground${tab}${normal_fg}
 urgency_normal${tab}frame_color${tab}${frame}
 urgency_critical${tab}background${tab}${critical_bg}
 urgency_critical${tab}foreground${tab}${critical_fg}
-urgency_critical${tab}frame_color${tab}${frame}
+urgency_critical${tab}frame_color${tab}${critical_frame}
 urgency_critical${tab}highlight${tab}${highlight}"
   for section in hyprshot volume gpu-screen-recorder network spotify discord; do
     assignments+="
@@ -120,7 +128,70 @@ ${section}${tab}frame_color${tab}${frame}
 ${section}${tab}highlight${tab}${highlight}"
   done
 
-  argvus_notifications_set_dunst_values "$dunstrc" "$assignments"
+  local radius
+  radius="$(argvus_notifications_corner_radius)"
+  if [ -n "$radius" ]; then
+    assignments+="
+$(argvus_notifications_corner_assignments "$radius")"
+  fi
+
+  argvus_notifications_set_dunst_values "$dunstrc" "$assignments" "$highlight"
+}
+
+# Prints the effective window corner radius from the `.borders` state, which
+# ARGVUS projects from /layout/window. Nothing is printed when there is no state
+# yet; the caller then keeps the current corners.
+argvus_notifications_corner_radius() {
+  local config_home="${ARGVUS_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}"
+  local key value rounded="" rounding=""
+  [ -r "$config_home/argvus/data/.borders" ] || return 0
+  while IFS='=' read -r key value || [ -n "$key" ]; do
+    case "$key" in
+      rounded) rounded="$value" ;;
+      rounding) rounding="$value" ;;
+    esac
+  done <"$config_home/argvus/data/.borders"
+  case "$rounded" in
+    0) printf '0\n' ;;
+    1) [[ "$rounding" =~ ^[0-9]+$ ]] && printf '%s\n' "$rounding" ;;
+  esac
+  return 0
+}
+
+# Prints the dunstrc assignments that give the card and its content radius $1.
+argvus_notifications_corner_assignments() {
+  local radius="$1"
+  local bar_radius="$radius"
+  # Half of the 6 px progress bar: a larger radius cannot be drawn.
+  [ "$bar_radius" -le 3 ] || bar_radius=3
+  printf 'global\tcorner_radius\t%s\n' "$radius"
+  printf 'global\ticon_corner_radius\t%s\n' "$radius"
+  printf 'global\tprogress_bar_corner_radius\t%s\n' "$bar_radius"
+}
+
+# Prints the alpha of the notification backgrounds as two hex digits, from the
+# `transparency` percentage of a dunstrc. Dunst itself honors that key only on
+# X11. Nothing is printed when the backgrounds are opaque.
+argvus_notifications_background_alpha() {
+  local line transparency=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ ^[[:space:]]*transparency[[:space:]]*=[[:space:]]*([0-9]{1,3})([^0-9]|$) ]]; then
+      transparency="$((10#${BASH_REMATCH[1]}))"
+      break
+    fi
+  done <"$1"
+  if [ "$transparency" -gt 0 ] && [ "$transparency" -le 100 ]; then
+    printf '%02X\n' "$(((100 - transparency) * 255 / 100))"
+  fi
+}
+
+# Adds the alpha $2 to an opaque #RRGGBB color; any other color is unchanged.
+argvus_notifications_translucent() {
+  if [[ "$1" =~ ^#[0-9A-Fa-f]{6}$ ]]; then
+    printf '%s%s\n' "$1" "$2"
+  else
+    printf '%s\n' "$1"
+  fi
 }
 
 # Reads the keys of a theme build file into the associative array named by $2,
@@ -143,16 +214,22 @@ argvus_notifications_read_theme_values() {
 
 # Applies `section<TAB>key<TAB>value` lines to a dunstrc in one awk pass. The
 # rule is the one of argvus_notifications_set_dunst_value: inside the exact
-# `[section]` header, a `key =` line becomes `    key = "value"`, and a later
-# assignment of the same key wins. The file is replaced only when the result
+# `[section]` header, a `key =` line becomes `    key = "value"` (a number has no
+# quotes), and a later assignment of the same key wins. The file is replaced only when the result
 # differs, so an unchanged theme leaves dunstrc as it is.
+# The optional accent $3 colors the application name of the packaged format. A
+# format written by the user does not start with that markup and is kept.
 argvus_notifications_set_dunst_values() {
   local file="$1"
   local assignments="$2"
+  local accent="${3:-}"
   local temporary="${file}.theme.$$"
 
-  if ! ARGVUS_DUNST_ASSIGNMENTS="$assignments" awk '
+  if ! ARGVUS_DUNST_ASSIGNMENTS="$assignments" ARGVUS_DUNST_ACCENT="$accent" awk '
     BEGIN {
+      accent = ENVIRON["ARGVUS_DUNST_ACCENT"]
+      # \047 is the single quote, which cannot appear in this program.
+      name_markup = "^[[:space:]]*format[[:space:]]*=[[:space:]]*\"<span size=\047small\047 foreground=\047#[0-9A-Fa-f]+\047>%a</span>"
       count = split(ENVIRON["ARGVUS_DUNST_ASSIGNMENTS"], lines, "\n")
       for (i = 1; i <= count; i++) {
         if (split(lines[i], field, "\t") == 3) {
@@ -161,12 +238,16 @@ argvus_notifications_set_dunst_values() {
       }
     }
     /^\[/ { section = $0 }
+    accent != "" && section == "[global]" && $0 ~ name_markup {
+      sub(/#[0-9A-Fa-f]+/, accent)
+    }
     match($0, /^[[:space:]]*[^[:space:]=]+[[:space:]]*=/) {
       key = substr($0, RSTART, RLENGTH)
       sub(/^[[:space:]]*/, "", key)
       sub(/[[:space:]]*=$/, "", key)
       if ((section, key) in wanted) {
-        print "    " key " = \"" wanted[section, key] "\""
+        value = wanted[section, key]
+        print "    " key " = " (value ~ /^[0-9]+$/ ? value : "\"" value "\"")
         next
       }
     }

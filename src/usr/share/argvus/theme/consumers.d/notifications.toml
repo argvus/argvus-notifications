@@ -13,7 +13,10 @@ argv = ["argvus", "notifications", "theme", "reload", "${ARGVUS_DATA_HOME}/dunst
 [palette]
 danger = "#E06C75"
 notify_app_background = "@bg"
+notify_border = "@fg | mix(@bg, 0.8)"
 notify_critical_background = "@danger"
+# Mixed with the text color: the background of many themes is @danger itself.
+notify_critical_border = "@danger | mix(@fg, 0.35)"
 notify_critical_foreground = "@fg"
 notify_low_background = "@bg"
 notify_low_foreground = "@fg | mix(@bg, 0.2)"

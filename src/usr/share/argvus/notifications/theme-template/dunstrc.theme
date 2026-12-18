@@ -1,6 +1,7 @@
 # theme: {{ theme.id }}
 highlight = "{{ @accent | hex }}"
-frame_color = "{{ @accent | hex }}"
+frame_color = "{{ @notify_border | hex }}"
+critical_frame_color = "{{ @notify_critical_border | hex }}"
 low_background = "{{ @notify_low_background | hex }}"
 low_foreground = "{{ @notify_low_foreground | hex }}"
 normal_background = "{{ @notify_normal_background | hex }}"

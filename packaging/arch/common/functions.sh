@@ -36,6 +36,7 @@ arch_check_notifications_payload() {
 	test -x "${source_root}/src/usr/share/argvus/notifications/sh/theme.sh"
 	test -x "${source_root}/src/usr/bin/argvus-notifications"
 	test -f "${source_root}/src/usr/share/argvus/notifications/theme-template/dunstrc.theme"
+	test -f "${source_root}/src/usr/share/icons/argvus-notifications/index.theme"
 	test -f "${source_root}/src/usr/share/argvus/theme/consumers.d/notifications.toml"
 }
 

@@ -11,6 +11,7 @@ depends=(
   'argvus'
   'dunst'
   'libnotify'
+  'papirus-icon-theme'
 )
 options=('!debug')
 source=(

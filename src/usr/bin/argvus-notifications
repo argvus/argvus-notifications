@@ -10,7 +10,8 @@ usage() {
     'Usage: argvus notifications status' \
     '       argvus notifications dnd status|on|off|toggle|restore' \
     '       argvus notifications theme apply|restore [theme]' \
-    '       argvus notifications theme reload [dunstrc]'
+    '       argvus notifications theme reload [dunstrc]' \
+    '       argvus notifications corners RADIUS'
 }
 
 die() {
@@ -165,6 +166,23 @@ reload_theme() {
   printf 'theme_reload=applied\n'
 }
 
+# Gives the notification cards the corner radius of the windows. Dunst reloads
+# only when the configuration changed and it is already running: a command sent
+# during session preparation would otherwise start it before its service.
+set_corners() {
+  local radius="$1"
+  local dunstrc="${active_theme_file%/*}/dunst/dunstrc"
+  local before
+  [ -f "$dunstrc" ] || return 0
+  before="$(cksum <"$dunstrc")"
+  argvus_notifications_set_dunst_values "$dunstrc" \
+    "$(argvus_notifications_corner_assignments "$radius")" \
+    || die 'failed to write the notification corners'
+  if [ "$(cksum <"$dunstrc")" != "$before" ] && pgrep -u "$(id -u)" -x dunst >/dev/null 2>&1; then
+    reload_theme
+  fi
+}
+
 [ "$#" -gt 0 ] || { usage >&2; exit 2; }
 case "$1" in
   status)
@@ -195,6 +213,12 @@ case "$1" in
         ;;
       *) usage >&2; exit 2 ;;
     esac
+    ;;
+  corners)
+    [ "$#" -eq 2 ] || { usage >&2; exit 2; }
+    [[ "$2" =~ ^[0-9]{1,2}$ ]] || die 'the corner radius must be a number of pixels'
+    acquire_state_lock
+    set_corners "$((10#$2))"
     ;;
   theme)
     [ "$#" -ge 2 ] || { usage >&2; exit 2; }

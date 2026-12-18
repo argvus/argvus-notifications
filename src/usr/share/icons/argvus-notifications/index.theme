@@ -1,0 +1,21 @@
+# Lookup theme for Dunst, not a theme to choose. Dunst loads hicolor from the
+# first data directory that has it and ignores the others, so the hicolor of the
+# Flatpak exports hides the application icons installed by packages. This theme
+# has a unique name and reads the hicolor directory beside it.
+[Icon Theme]
+Name=ARGVUS Notifications
+Comment=Application icons for the ARGVUS notifications
+Hidden=true
+Directories=../hicolor/scalable/apps,../hicolor/48x48/apps
+
+[../hicolor/scalable/apps]
+Size=128
+MinSize=1
+MaxSize=512
+Context=Applications
+Type=Scalable
+
+[../hicolor/48x48/apps]
+Size=48
+Context=Applications
+Type=Fixed

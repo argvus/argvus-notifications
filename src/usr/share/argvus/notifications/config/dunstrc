@@ -6,8 +6,8 @@
     follow = none
 
     ### Geometry ###
-    width = (200, 340)
-    height = (0, 100)
+    width = (280, 380)
+    height = (0, 160)
     origin = top-right
     offset = 16x46          # alinha abaixo da topbar do Taskbar
     scale = 0
@@ -15,31 +15,36 @@
 
     ### Apparence ###
     progress_bar = true
-    progress_bar_height = 3
+    progress_bar_height = 6
     progress_bar_frame_width = 0
-    progress_bar_min_width = 260
-    progress_bar_max_width = 280
-    progress_bar_corner_radius = 1
+    progress_bar_min_width = 240
+    progress_bar_max_width = 348
+    progress_bar_corner_radius = 0
     highlight = "#3590bd"
 
     indicate_hidden = yes
+    # Dunst reads this key on X11 only. ARGVUS derives the alpha of every
+    # background color from it, which is what Wayland shows.
     transparency = 10
     separator_height = 1
-    padding = 10
-    horizontal_padding = 14
-    text_icon_padding = 10
+    padding = 14
+    horizontal_padding = 16
+    text_icon_padding = 14
     frame_width = 1
     frame_color = "#3590bd"
-    gap_size = 6
+    gap_size = 8
     separator_color = frame
     sort = yes
-    corner_radius = 4
+    # The three corner radius keys follow the window corners of ARGVUS: square in
+    # Sticky mode, rounded when Rounded is on in the Control Center.
+    corner_radius = 0
 
     ### Text ###
     font = monospace 10
     line_height = 2
     markup = full
-    format = "<b>%s</b>\n%b"
+    # The theme switch updates the accent color of the application name.
+    format = "<span size='small' foreground='#3590bd'>%a</span>\n<b>%s</b>\n%b"
     alignment = left
     vertical_alignment = center
     show_age_threshold = 60
@@ -50,12 +55,15 @@
     show_indicators = yes
 
     ### Icons ###
-    icon_theme = "Papirus-Dark, hicolor"
+    # Dunst reads hicolor from one directory only, which is the Flatpak exports
+    # when they exist. argvus-notifications points at the system hicolor icons.
+    icon_theme = "Papirus-Dark, argvus-notifications, hicolor"
     enable_recursive_icon_lookup = true
     icon_position = left
-    min_icon_size = 24
-    max_icon_size = 32
-    icon_corner_radius = 2
+    # Dunst looks up themed icons at exactly this size: use one that themes ship.
+    min_icon_size = 48
+    max_icon_size = 48
+    icon_corner_radius = 0
 
     ### History ###
     sticky_history = yes
@@ -103,10 +111,90 @@
     foreground = "#ffffff"
     frame_color = "#757575"
     highlight = "#757575"
+    # The accent color may not be readable on the critical background.
+    format = "<span size='small'>%a</span>\n<b>%s</b>\n%b"
     timeout = 0
     default_icon = dialog-error
 
 # Rules apps -------------------------------------------------------------------
+
+# Senders without an application name report "notify-send": hide that line.
+[argvus-unnamed-sender]
+    appname = "notify-send"
+    format = "<b>%s</b>\n%b"
+
+# Icons of applications that send none. An icon sent by the application wins.
+[argvus-app-discord]
+    appname = "[Dd]iscord*"
+    default_icon = discord
+
+[argvus-app-spotify]
+    appname = "[Ss]potify*"
+    default_icon = spotify
+
+[argvus-app-firefox]
+    appname = "[Ff]irefox*"
+    default_icon = firefox
+
+[argvus-app-chrome]
+    appname = "Google Chrome*"
+    default_icon = google-chrome
+
+[argvus-app-chromium]
+    appname = "Chromium*"
+    default_icon = chromium
+
+[argvus-app-brave]
+    appname = "Brave*"
+    default_icon = brave-browser
+
+[argvus-app-vivaldi]
+    appname = "Vivaldi*"
+    default_icon = vivaldi
+
+[argvus-app-thunderbird]
+    appname = "[Tt]hunderbird*"
+    default_icon = thunderbird
+
+[argvus-app-telegram]
+    appname = "Telegram*"
+    default_icon = telegram
+
+[argvus-app-signal]
+    appname = "Signal*"
+    default_icon = signal-desktop
+
+[argvus-app-whatsapp]
+    appname = "[Ww]hats[Aa]pp*"
+    default_icon = whatsapp
+
+[argvus-app-slack]
+    appname = "[Ss]lack*"
+    default_icon = slack
+
+[argvus-app-steam]
+    appname = "[Ss]team*"
+    default_icon = steam
+
+[argvus-app-keepassxc]
+    appname = "KeePassXC*"
+    default_icon = keepassxc
+
+[argvus-app-obsidian]
+    appname = "[Oo]bsidian*"
+    default_icon = obsidian
+
+[argvus-app-vscode]
+    appname = "Visual Studio Code*"
+    default_icon = visual-studio-code
+
+[argvus-app-obs]
+    appname = "OBS*"
+    default_icon = com.obsproject.Studio
+
+[argvus-app-qbittorrent]
+    appname = "qBittorrent*"
+    default_icon = qbittorrent
 
 [hyprshot]
     appname = "Hyprshot"
@@ -114,7 +202,7 @@
     foreground = "#cccccc"
     frame_color = "#757575"
     timeout = 4
-    icon = camera-photo
+    default_icon = camera-photo
 
 [volume]
     appname = "volume"
@@ -122,7 +210,7 @@
     foreground = "#aaaaaa"
     frame_color = "#757575"
     timeout = 2
-    icon = audio-volume-high
+    default_icon = multimedia-volume-control
 
 [gpu-screen-recorder]
     appname = "gpu-screen-recorder"
@@ -130,7 +218,7 @@
     foreground = "#e0e0e0"
     frame_color = "#757575"
     timeout = 5
-    icon = media-record
+    default_icon = media-record
 
 [network]
     appname = "NetworkManager"
@@ -138,7 +226,7 @@
     foreground = "#cccccc"
     frame_color = "#757575"
     timeout = 5
-    icon = network-wireless
+    default_icon = network-wireless
 
 [spotify]
     appname = "Spotify"
