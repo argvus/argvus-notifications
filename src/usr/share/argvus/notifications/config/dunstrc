@@ -196,13 +196,14 @@
     appname = "qBittorrent*"
     default_icon = qbittorrent
 
-[hyprshot]
-    appname = "Hyprshot"
+# Images, recordings and text from `argvus capture`. The buttons need time.
+[argvus-capture]
+    appname = "ARGVUS Capture"
     background = "#101a1a"
     foreground = "#cccccc"
     frame_color = "#757575"
-    timeout = 4
-    default_icon = camera-photo
+    timeout = 6
+    default_icon = argvus-capture
 
 [volume]
     appname = "volume"
@@ -211,14 +212,6 @@
     frame_color = "#757575"
     timeout = 2
     default_icon = multimedia-volume-control
-
-[gpu-screen-recorder]
-    appname = "gpu-screen-recorder"
-    background = "#1a0f10"
-    foreground = "#e0e0e0"
-    frame_color = "#757575"
-    timeout = 5
-    default_icon = media-record
 
 [network]
     appname = "NetworkManager"

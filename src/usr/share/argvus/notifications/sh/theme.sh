@@ -120,7 +120,8 @@ urgency_critical${tab}background${tab}${critical_bg}
 urgency_critical${tab}foreground${tab}${critical_fg}
 urgency_critical${tab}frame_color${tab}${critical_frame}
 urgency_critical${tab}highlight${tab}${highlight}"
-  for section in hyprshot volume gpu-screen-recorder network spotify discord; do
+  # hyprshot and gpu-screen-recorder remain in user files from earlier versions.
+  for section in argvus-capture hyprshot volume gpu-screen-recorder network spotify discord; do
     assignments+="
 ${section}${tab}background${tab}${app_bg}
 ${section}${tab}foreground${tab}${app_fg}
